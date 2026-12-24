@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +42,6 @@ import legit.app.state.AppState
 import legit.app.state.RepositoryView
 import legit.app.theme.Icons
 import legit.app.theme.LegitTheme
-import legit.app.theme.TextStyles
 import legit.core.git.Commit
 import legit.core.git.LeftChanges
 import legit.core.git.Ref
@@ -187,8 +185,8 @@ private fun SectionHeader(section: Section, count: Int, isOpen: Boolean, onToggl
     ) {
         Icon(if (isOpen) Icons.ChevronDown else Icons.ChevronRight, null, Modifier.size(18.dp), tint = colours.dim)
         LineText(section.title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-        Text("$count", color = colours.dim, style = TextStyles.small, fontWeight = FontWeight.Medium)
         Eye(section.title, section.isHidden, isHovered, onHide)
+        Pill(colours.outline.copy(alpha = 0.22f)) { PillText("$count", colours.dim) }
     }
 }
 
@@ -233,7 +231,7 @@ private fun EntryRow(entry: Entry, onClick: () -> Unit, onHide: (Boolean) -> Uni
     ) {
         Icon(entry.icon, null, faded.size(17.dp), tint = colours.dim)
         LineText(entry.name, faded.weight(1f), fontWeight = if (entry.isCurrent) FontWeight.Bold else null)
+        if (entry.ref != null && !entry.isCurrent) Eye(entry.name, entry.isHidden, isHovered, onHide)
         BranchStatus(entry.ref?.tracking, entry.left)
-        if (entry.ref != null) Eye(entry.name, entry.isHidden.takeIf { !entry.isCurrent }, isHovered, onHide)
     }
 }

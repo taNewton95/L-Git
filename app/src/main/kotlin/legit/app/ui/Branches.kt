@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -30,10 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import legit.app.state.AppState
 import legit.app.state.RepositoryView
@@ -56,33 +53,22 @@ fun BranchStatus(tracking: Tracking?, left: LeftChanges?) {
     val summary = tracking?.takeIf { !it.isGone }?.describe()
 
     if (tracking != null && summary != null) {
-        // Noto Sans has no arrows, so they're from the font for code.
-        val arrow = SpanStyle(fontFamily = TextStyles.code.fontFamily)
-        val counts = buildAnnotatedString {
-            listOf("↑" to tracking.ahead, "↓" to tracking.behind).filter { (_, count) -> count > 0 }
-                .forEachIndexed { index, (symbol, count) ->
-                    if (index > 0) append(" ")
-                    withStyle(arrow) { append(symbol) }
-                    append("$count")
-                }
-        }
-
         TooltipArea(tooltip = { Tip(summary) }) {
-            Text(counts, color = colours.dim, style = TextStyles.small, maxLines = 1)
+            Pill(colours.tonal, Modifier.semantics { contentDescription = summary }) {
+                listOf(Icons.Ahead to tracking.ahead, Icons.Behind to tracking.behind).filter { (_, count) -> count > 0 }
+                    .forEachIndexed { index, (arrow, count) ->
+                        if (index > 0) Spacer(Modifier.width(6.dp))
+                        Icon(arrow, null, Modifier.padding(end = 2.dp).size(11.dp), tint = colours.onTonal)
+                        PillText("$count", colours.onTonal)
+                    }
+            }
         }
     }
     if (left != null) {
         TooltipArea(
             tooltip = { Tip("Unfinished changes in ${files(left.fileCount)}, waiting until you switch back") },
         ) {
-            Text(
-                files(left.fileCount),
-                Modifier.background(colours.tonal, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp),
-                color = colours.onTonal,
-                style = TextStyles.caption,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-            )
+            Pill(colours.tonal) { PillText(files(left.fileCount), colours.onTonal) }
         }
     }
 }

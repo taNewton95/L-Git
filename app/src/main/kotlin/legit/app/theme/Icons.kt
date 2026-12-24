@@ -98,6 +98,8 @@ object Icons {
         "Issue",
         "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
     )
+    val Ahead = stroked("Ahead", 3f, "M12 20V5M5 11.500 12 4.500l7 7")
+    val Behind = stroked("Behind", 3f, "M12 4v15M5 12.500l7 7 7-7")
     val Check = stroked("Check", 3.2f, "M4 12.500l5.500 5.500L20 7")
     val Shown = filled("Shown", EYE)
     val Hidden = icon("Hidden") {

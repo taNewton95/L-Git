@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -216,7 +217,7 @@ class BranchesTest {
             show()
             pushTheirs("c.txt")
             runBlocking { state.branches.fetchQuietly(state.repository!!) }
-            waitForText("↓1")
+            waitUntil(timeoutMillis = 8_000) { onAllNodesWithContentDescription("1 to pull").fetchSemanticsNodes().isNotEmpty() }
         }
 
         // 2. Test

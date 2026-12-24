@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -230,6 +231,21 @@ fun Badge(icon: ImageVector, colour: Color, name: String, modifier: Modifier = M
         Icon(icon, null, Modifier.size(14.dp), tint = LegitTheme.colours.onStatus)
     }
 }
+
+/** A small rounded label, for a count. They're all the same height, and wide enough that single digits line up. */
+@Composable
+fun Pill(colour: Color, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier.height(18.dp).widthIn(min = 24.dp).background(colour, CircleShape).padding(horizontal = 7.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+@Composable
+fun PillText(text: String, colour: Color) =
+    Text(text, color = colour, style = TextStyles.caption, fontWeight = FontWeight.Medium, maxLines = 1)
 
 @Composable
 fun BoxScope.ListScrollbar(state: LazyListState) {

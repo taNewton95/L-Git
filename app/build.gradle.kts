@@ -46,6 +46,17 @@ val appVersion = "1.0.0"
 val appDescription = "A desktop Git client with a commit graph."
 val logo = layout.projectDirectory.file("src/main/composeResources/drawable/logo.png")
 
+/** Tells the app its own version, which it shows in the settings menu. */
+val versionFolder = layout.buildDirectory.dir("generated/version")
+val writeVersion = tasks.register<WriteProperties>("writeVersion") {
+    destinationFile = versionFolder.map { it.file("version.properties") }
+    property("version", appVersion)
+}
+
+sourceSets.main {
+    resources.srcDir(files(versionFolder) { builtBy(writeVersion) })
+}
+
 compose {
     desktop {
         application {

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import legit.app.Res
+import legit.app.appVersion
 import legit.app.logo
 import legit.app.state.AppState
 import legit.app.state.Busy
@@ -314,6 +316,13 @@ private fun SettingsMenu(state: AppState) {
                     onClick = { state.setTheme(theme) },
                 )
             }
+            HorizontalDivider(Modifier.padding(vertical = 4.dp), color = LegitTheme.colours.outline.copy(alpha = 0.3f))
+            Text(
+                "LéGit $appVersion",
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = LegitTheme.colours.dim,
+                style = TextStyles.small,
+            )
         }
     }
 }

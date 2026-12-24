@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ScrollWheel
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
@@ -38,6 +39,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import legit.app.appVersion
 import legit.app.state.AppState
 import legit.app.state.OpenFile
 import legit.app.state.Settings
@@ -795,6 +797,27 @@ class AppTest {
         // 3. Assert
         run {
             assertEquals(ThemeChoice.Light, store.load().theme)
+        }
+    }
+
+    @Test
+    fun showsVersion() = runDesktopComposeUiTest(1500, 900) {
+        // 1. Setup
+        run {
+            createHistory()
+            showApp(Settings(repositories = listOf(test.path)))
+        }
+
+        // 2. Test
+        run {
+            onNodeWithContentDescription("Settings").performClick()
+            waitForIdle()
+        }
+
+        // 3. Assert
+        run {
+            assertTrue(Regex("""\d+\.\d+\.\d+""").matches(appVersion))
+            onNodeWithText("LéGit $appVersion").assertIsDisplayed()
         }
     }
 

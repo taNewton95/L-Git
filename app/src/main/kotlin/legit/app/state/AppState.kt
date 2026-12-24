@@ -50,6 +50,9 @@ private val ChangeSet.opposite: ChangeSet
         is ChangeSet.Committed -> this
     }
 
+/** How many repositories to offer going back to. */
+private const val MOST_RECENT = 5
+
 /** What's open and what's selected, for the whole window. */
 class AppState(
     private val scope: CoroutineScope,
@@ -126,6 +129,14 @@ class AppState(
     var listed by mutableStateOf(emptyMap<Path, List<Path>>())
         private set
 
+    /** The last few repositories that were open before this one, leaving out any that aren't listed any more. */
+    val recent: List<Path>
+        get() {
+            val all = listed.values.flatten().toSet()
+
+            return settings.recent.filter { it != repository?.root && it in all }.take(MOST_RECENT)
+        }
+
     /** Whether a repository is on its way, so the window isn't told there isn't one. */
     var isOpening by mutableStateOf(store.load().lastRepository != null)
         private set
@@ -180,7 +191,12 @@ class AppState(
                 conflicts.update(opened, read.snapshot)
                 search("")
                 selectStart()
-                change(settings.copy(lastRepository = opened.root))
+                change(
+                    settings.copy(
+                        lastRepository = opened.root,
+                        recent = (listOf(opened.root) + settings.recent.filter { it != opened.root }).take(MOST_RECENT + 1),
+                    ),
+                )
                 gitHub.update(opened, read)
             }
             isOpening = false

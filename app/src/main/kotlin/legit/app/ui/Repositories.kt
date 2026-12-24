@@ -55,6 +55,8 @@ fun RepositoryMenu(state: AppState, onAdd: () -> Unit, onDismiss: () -> Unit) {
     var filter by remember { mutableStateOf("") }
     val shown = state.listed.mapValues { (_, all) -> all.filter { it.name.contains(filter.trim(), ignoreCase = true) } }
         .filterValues { it.isNotEmpty() }
+    // Searching finds them in the full list.
+    val recent = if (filter.isBlank()) state.recent else emptyList()
 
     fun choose(repository: Path) {
         state.open(repository)
@@ -83,7 +85,7 @@ fun RepositoryMenu(state: AppState, onAdd: () -> Unit, onDismiss: () -> Unit) {
         filter = filter,
         onFilter = { filter = it },
         onEnter = {
-            val first = shown.values.firstOrNull()?.firstOrNull()
+            val first = recent.firstOrNull() ?: shown.values.firstOrNull()?.firstOrNull()
 
             when {
                 first != null -> choose(first)
@@ -99,6 +101,17 @@ fun RepositoryMenu(state: AppState, onAdd: () -> Unit, onDismiss: () -> Unit) {
             else -> "No repository matches"
         },
         list = {
+            if (recent.isNotEmpty()) {
+                item(key = "recent") { PickerHeader("Recent") }
+                items(recent, key = { "recent $it" }) { path ->
+                    MenuArea(menu = { RepositoryItems(state, path) }) {
+                        val isShared = state.listed.values.flatten().count { it.name == path.name } > 1
+
+                        // The rest are under the folder they're in.
+                        RepositoryRow(path, note = path.parent?.display()?.takeIf { isShared }) { choose(path) }
+                    }
+                }
+            }
             shown.forEach { (folder, repositories) ->
                 item(key = "folder $folder") { FolderHeader(folder) { state.remove(folder) } }
                 items(repositories, key = { it.toString() }) { path ->
@@ -153,11 +166,11 @@ private fun FolderHeader(folder: Path, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun RepositoryRow(path: Path, isOpen: Boolean, onClick: () -> Unit) =
-    PickerItem(Icons.Folder, path.name, isOpen, onClick)
+private fun RepositoryRow(path: Path, isOpen: Boolean = false, note: String? = null, onClick: () -> Unit) =
+    PickerItem(Icons.Folder, path.name, isOpen, note, onClick)
 
 @Composable
-private fun PickerItem(icon: ImageVector, name: String, isOpen: Boolean = false, onClick: () -> Unit) {
+private fun PickerItem(icon: ImageVector, name: String, isOpen: Boolean = false, note: String? = null, onClick: () -> Unit) {
     val colours = LegitTheme.colours
 
     Row(
@@ -168,6 +181,7 @@ private fun PickerItem(icon: ImageVector, name: String, isOpen: Boolean = false,
     ) {
         Icon(icon, null, Modifier.size(18.dp), tint = colours.dim)
         LineText(name, Modifier.weight(1f), fontWeight = if (isOpen) FontWeight.Bold else null)
+        if (note != null) LineText(note, Modifier.weight(1f, fill = false), style = TextStyles.small, color = colours.dim)
     }
 }
 

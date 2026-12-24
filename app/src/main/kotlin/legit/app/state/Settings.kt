@@ -56,6 +56,8 @@ data class Settings(
     /** Repositories added one at a time. */
     val repositories: List<Path> = emptyList(),
     val lastRepository: Path? = null,
+    /** The repositories opened most recently, newest first, starting with the open one. */
+    val recent: List<Path> = emptyList(),
     /** Leave changes to spacing out of a file's changes. */
     val hideWhitespace: Boolean = false,
     val panels: PanelWidths = PanelWidths(),
@@ -78,6 +80,7 @@ class SettingsStore(private val file: Path = defaultFile()) {
             folders = values.paths(FOLDERS),
             repositories = values.paths(REPOSITORIES),
             lastRepository = values.paths(LAST).firstOrNull(),
+            recent = values.paths(RECENT),
             hideWhitespace = values.getProperty(HIDE_WHITESPACE).toBoolean(),
             panels = PanelWidths().let { usual ->
                 PanelWidths(
@@ -96,6 +99,7 @@ class SettingsStore(private val file: Path = defaultFile()) {
             setProperty(FOLDERS, settings.folders.joinToString("\n"))
             setProperty(REPOSITORIES, settings.repositories.joinToString("\n"))
             setProperty(LAST, settings.lastRepository?.toString().orEmpty())
+            setProperty(RECENT, settings.recent.joinToString("\n"))
             setProperty(HIDE_WHITESPACE, settings.hideWhitespace.toString())
             setProperty(LEFT_WIDTH, settings.panels.left.toString())
             setProperty(RIGHT_WIDTH, settings.panels.right.toString())
@@ -120,6 +124,7 @@ class SettingsStore(private val file: Path = defaultFile()) {
         private const val FOLDERS = "folders"
         private const val REPOSITORIES = "repositories"
         private const val LAST = "lastRepository"
+        private const val RECENT = "recent"
         private const val HIDE_WHITESPACE = "hideWhitespace"
         private const val LEFT_WIDTH = "leftWidth"
         private const val RIGHT_WIDTH = "rightWidth"

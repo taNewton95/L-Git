@@ -25,7 +25,8 @@ A desktop Git client built around a commit graph, for Linux, Windows and macOS. 
   lines from either side, or type in the result
 - Hover over a branch's label or line to pick it out of the graph. Labels slide to their new commit, unless your computer
   is set to show less movement
-- Cloning, and a list of your repositories which picks up new ones in the folders you add. Right-click one to copy its path
+- Cloning, and a list of your repositories which picks up new ones in the folders you add. The last five you had open
+  are at the top. Right-click one to copy its path
   or show it in your file manager
 - Panels you can resize by dragging the gaps between them
 - Light and dark themes

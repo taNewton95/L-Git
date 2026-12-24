@@ -42,7 +42,7 @@ tasks.test {
     }
 }
 
-val appVersion = "1.0.0"
+val appVersion = "1.0.1"
 val appDescription = "A desktop Git client with a commit graph."
 val logo = layout.projectDirectory.file("src/main/composeResources/drawable/logo.png")
 

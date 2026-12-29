@@ -3,6 +3,11 @@
 A desktop Git client built around a commit graph, for Linux, Windows and macOS. It works with any Git host, and runs the
 `git` you already have installed, so your settings, sign-ins and hooks all apply.
 
+> [!WARNING]
+> This software is written and maintained entirely by [Claude](https://claude.com/claude-code), an AI model developed by
+> Anthropic. The code has not been independently reviewed by a human developer. It is provided as is, without warranty of any
+> kind, and is used at your own risk. Ensure that important work is backed up or pushed to a remote before using it.
+
 ## What it does
 
 - A graph of every branch, tag and stash, with search

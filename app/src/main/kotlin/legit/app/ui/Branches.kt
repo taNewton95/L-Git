@@ -100,7 +100,7 @@ fun BranchPickerMenu(state: AppState, view: RepositoryView, onDismiss: () -> Uni
         list = {
             if (locals.isNotEmpty()) item { PickerHeader("On this computer") }
             items(locals, key = { it.fullName }) { branch ->
-                PickerRow(branch, Icons.Branch, branch == view.current, view.snapshot.left[branch.name]) { choose(branch) }
+                PickerRow(branch, Icons.Computer, branch == view.current, view.snapshot.left[branch.name]) { choose(branch) }
             }
             remotes.forEach { (remote, refs) ->
                 item { PickerHeader("Only on $remote") }

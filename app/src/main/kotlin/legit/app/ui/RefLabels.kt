@@ -214,7 +214,7 @@ private fun RefLabel(
 }
 
 private fun iconsOf(label: Label): List<ImageVector> = listOfNotNull(
-    Icons.Branch.takeIf { label.isLocal },
+    Icons.Computer.takeIf { label.isLocal },
     Icons.Cloud.takeIf { label.isRemote },
     Icons.Tag.takeIf { label.isTag },
 )

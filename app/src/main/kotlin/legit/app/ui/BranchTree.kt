@@ -108,7 +108,7 @@ private fun sectionsOf(view: RepositoryView): List<Section> = buildList {
             LOCAL,
             view.locals.map {
                 Entry(
-                    "local/${it.name}", it.name, Icons.Branch, it.hash,
+                    "local/${it.name}", it.name, Icons.Computer, it.hash,
                     isCurrent = it == view.current, ref = it, left = view.snapshot.left[it.name],
                     isHidden = it in view.hidden,
                 )

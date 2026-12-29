@@ -1,8 +1,11 @@
 package legit.app.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.vinceglb.filekit.FileKit
@@ -78,6 +84,7 @@ fun RepositoryMenu(state: AppState, onAdd: () -> Unit, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) {
         state.gitHub.readRepositories()
         state.list()
+        state.findChanges()
     }
 
     PickerMenu(
@@ -108,7 +115,7 @@ fun RepositoryMenu(state: AppState, onAdd: () -> Unit, onDismiss: () -> Unit) {
                         val isShared = state.listed.values.flatten().count { it.name == path.name } > 1
 
                         // The rest are under the folder they're in.
-                        RepositoryRow(path, note = path.parent?.display()?.takeIf { isShared }) { choose(path) }
+                        RepositoryRow(path, state.hasChanges(path), note = path.parent?.display()?.takeIf { isShared }) { choose(path) }
                     }
                 }
             }
@@ -116,7 +123,7 @@ fun RepositoryMenu(state: AppState, onAdd: () -> Unit, onDismiss: () -> Unit) {
                 item(key = "folder $folder") { FolderHeader(folder) { state.remove(folder) } }
                 items(repositories, key = { it.toString() }) { path ->
                     MenuArea(menu = { RepositoryItems(state, path) }) {
-                        RepositoryRow(path, isOpen = path == state.repository?.root) { choose(path) }
+                        RepositoryRow(path, state.hasChanges(path), isOpen = path == state.repository?.root) { choose(path) }
                     }
                 }
             }
@@ -166,11 +173,19 @@ private fun FolderHeader(folder: Path, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun RepositoryRow(path: Path, isOpen: Boolean = false, note: String? = null, onClick: () -> Unit) =
-    PickerItem(Icons.Folder, path.name, isOpen, note, onClick)
+private fun RepositoryRow(path: Path, hasChanges: Boolean, isOpen: Boolean = false, note: String? = null, onClick: () -> Unit) =
+    PickerItem(Icons.Folder, path.name, isOpen, note, hasChanges, onClick)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PickerItem(icon: ImageVector, name: String, isOpen: Boolean = false, note: String? = null, onClick: () -> Unit) {
+private fun PickerItem(
+    icon: ImageVector,
+    name: String,
+    isOpen: Boolean = false,
+    note: String? = null,
+    hasChanges: Boolean = false,
+    onClick: () -> Unit,
+) {
     val colours = LegitTheme.colours
 
     Row(
@@ -182,6 +197,16 @@ private fun PickerItem(icon: ImageVector, name: String, isOpen: Boolean = false,
         Icon(icon, null, Modifier.size(18.dp), tint = colours.dim)
         LineText(name, Modifier.weight(1f), fontWeight = if (isOpen) FontWeight.Bold else null)
         if (note != null) LineText(note, Modifier.weight(1f, fill = false), style = TextStyles.small, color = colours.dim)
+        if (hasChanges) {
+            TooltipArea(tooltip = { Tip("Uncommitted changes") }) {
+                Box(
+                    Modifier.size(18.dp).semantics { contentDescription = "Uncommitted changes in $name" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(8.dp).background(colours.primary, CircleShape))
+                }
+            }
+        }
     }
 }
 

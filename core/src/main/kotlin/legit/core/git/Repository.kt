@@ -185,6 +185,10 @@ class Repository private constructor(val root: Path) {
         )
     }
 
+    /** Whether anything is uncommitted, which is much less work than reading what it is. */
+    suspend fun hasChanges(): Boolean =
+        git.run("status", "--porcelain", "-z", "--untracked-files=normal").isNotEmpty()
+
     /** The lines in a file Git doesn't know yet, or null if it looks binary or is too big to be worth reading. */
     private fun countLines(file: Path): Int? = try {
         if (!Files.isRegularFile(file) || Files.size(file) > MAX_COUNTED_BYTES) {

@@ -379,4 +379,37 @@ class RepositoryTest {
             assertTrue(result is GitException && "nowhere" in result.message.orEmpty())
         }
     }
+
+    @Test
+    fun knowsWhetherAnythingIsUncommitted() = runTest {
+        val clean: Boolean
+        val new: Boolean
+        val staged: Boolean
+        val edited: Boolean
+
+        // 1. Setup
+        run {
+            test.init().write("a.txt", "1\n").write(".gitignore", "ignored\n").commit("First")
+            test.write("ignored", "1\n")
+        }
+
+        // 2. Test
+        run {
+            val repository = Repository.open(test.path)!!
+
+            clean = repository.hasChanges()
+            test.write("new/b.txt", "1\n")
+            new = repository.hasChanges()
+            test.git("add", "--all")
+            staged = repository.hasChanges()
+            test.commit("Second")
+            test.write("a.txt", "more\n")
+            edited = repository.hasChanges()
+        }
+
+        // 3. Assert
+        run {
+            assertEquals(listOf(false, true, true, true), listOf(clean, new, staged, edited))
+        }
+    }
 }

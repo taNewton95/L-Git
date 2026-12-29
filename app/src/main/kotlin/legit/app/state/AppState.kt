@@ -8,9 +8,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import legit.core.diff.DiffLine
 import legit.core.diff.OutOfDateException
@@ -136,6 +139,9 @@ class AppState(
 
             return settings.recent.filter { it != repository?.root && it in all }.take(MOST_RECENT)
         }
+
+    /** Whether each listed repository had uncommitted changes when it was last looked at. */
+    private val changed = mutableStateMapOf<Path, Boolean>()
 
     /** Whether a repository is on its way, so the window isn't told there isn't one. */
     var isOpening by mutableStateOf(store.load().lastRepository != null)
@@ -585,6 +591,31 @@ class AppState(
                 .mapValues { (_, all) -> all.sortedBy { it.fileName.toString().lowercase() } }
         }
     }
+
+    /** Looks for uncommitted changes in every listed repository, starting with the recent ones. */
+    suspend fun findChanges() = coroutineScope {
+        // Only a few at a time, as there can be a lot of them.
+        val turns = Semaphore(4)
+
+        (recent + listed.values.flatten()).distinct().forEach { path ->
+            launch {
+                val hasChanges = turns.withPermit {
+                    try {
+                        Repository.open(path)?.hasChanges()
+                    } catch (_: GitException) {
+                        // Opening it says what's wrong.
+                        null
+                    }
+                }
+
+                if (hasChanges == null) changed.remove(path) else changed[path] = hasChanges
+            }
+        }
+    }
+
+    /** Whether a listed repository has uncommitted changes, as far as is known yet. */
+    fun hasChanges(path: Path): Boolean =
+        view?.takeIf { path == repository?.root }?.let { it.snapshot.workingTree.fileCount > 0 } ?: changed[path] ?: false
 
     fun add(contents: FolderContents) {
         // A path is itself a list of names, so a plain + would add each of those instead.

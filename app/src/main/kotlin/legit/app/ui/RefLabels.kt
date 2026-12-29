@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -40,10 +41,15 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -63,7 +69,7 @@ import legit.app.theme.TextStyles
 
 /**
  * The first branch or tag at a commit, with a count of any others. Hovering lists them all over the top, or shows the whole
- * name when there's only one and it's cut short.
+ * name when there's only one and it's cut short. Double-clicking a branch switches to it.
  */
 @Composable
 fun RefLabels(
@@ -90,6 +96,16 @@ fun RefLabels(
     var isCut by remember { mutableStateOf(false) }
     var width by remember { mutableStateOf(0) }
     val isWanted = isOverHere || isOverList || isMenuOpen
+    // Kept here because the list can open over the label between one click and the next.
+    val clicks = remember { DoubleClicks() }
+
+    @Composable
+    fun switching(label: Label) = Modifier.onDoubleClick(clicks, label) {
+        state.view?.ref(label, commit)?.takeIf { it.isBranch }?.let {
+            isOpen = false
+            state.branches.switchTo(it)
+        }
+    }
 
     // The waits are so that passing over the labels doesn't make it flicker.
     LaunchedEffect(isWanted) {
@@ -101,7 +117,7 @@ fun RefLabels(
         // They overlap by the width of their border, so there's a single line between them.
         Row(horizontalArrangement = Arrangement.spacedBy((-1).dp), verticalAlignment = Alignment.CenterVertically) {
             MenuArea(menuFor(state, first, commit), Modifier.weight(1f, fill = false)) {
-                RefLabel(first, colour, background, edge, shape) {
+                RefLabel(first, colour, background, edge, shape, switching(first)) {
                     Text(
                         first.name,
                         it,
@@ -125,6 +141,7 @@ fun RefLabels(
                 LabelList(
                     state, commit, labels, colour, edge,
                     listModifier.hoverable(list).widthIn(min = with(density) { width.toDp() } + ListPadding * 2, max = 520.dp),
+                    switching = { switching(it) },
                     onMenu = { isMenuOpen = it },
                 )
             }
@@ -133,6 +150,32 @@ fun RefLabels(
 }
 
 private val ListPadding = 4.dp
+
+/** The last click on any of the labels at a commit. */
+private class DoubleClicks {
+    private var last: Pair<Label, Long>? = null
+
+    /** Whether a click on [label] is the second of two. */
+    fun add(label: Label, time: Long, within: Long): Boolean {
+        val isSecond = last?.let { (clicked, at) -> clicked == label && time - at < within } == true
+
+        last = if (isSecond) null else label to time
+        return isSecond
+    }
+}
+
+/** Notices double clicks without using them up, so each click still selects the commit, straight away. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Modifier.onDoubleClick(clicks: DoubleClicks, label: Label, action: () -> Unit): Modifier {
+    val within = LocalViewConfiguration.current.doubleTapTimeoutMillis
+
+    return onPointerEvent(PointerEventType.Release) { event ->
+        val isClick = event.button == PointerButton.Primary && !event.keyboardModifiers.isShiftPressed
+
+        if (isClick && clicks.add(label, event.changes.first().uptimeMillis, within)) action()
+    }
+}
 
 private fun menuFor(state: AppState, label: Label, commit: String): (@Composable MenuScope.() -> Unit)? =
     state.view?.ref(label, commit)?.let { { RefMenu(state, it) } }
@@ -204,6 +247,8 @@ private fun LabelList(
     colour: Color,
     edge: Color,
     modifier: Modifier,
+    /** Makes double-clicking a label switch to it. */
+    switching: @Composable (Label) -> Modifier,
     onMenu: (Boolean) -> Unit,
 ) {
     val background = LegitTheme.colours.raised
@@ -232,7 +277,7 @@ private fun LabelList(
                 ) {
                     RefLabel(
                         label, colour, background, if (isHovered) colour else edge, RoundedCornerShape(5.dp),
-                        Modifier.fillMaxWidth().hoverable(interactions).pointerHoverIcon(PointerIcon.Hand)
+                        Modifier.fillMaxWidth().then(switching(label)).hoverable(interactions).pointerHoverIcon(PointerIcon.Hand)
                             .clickable(interactionSource = null, indication = null) { state.select(commit) },
                         edgeWidth = if (isHovered) 2.dp else 1.dp,
                     ) {

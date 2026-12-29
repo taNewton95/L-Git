@@ -9,9 +9,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -285,6 +289,106 @@ class BranchesTest {
         // 3. Assert
         run {
             assertEquals("origin/remote-idea", mine.git("rev-parse", "--abbrev-ref", "@{upstream}"))
+        }
+    }
+
+    @Test
+    fun choosesByDoubleClickingALabel() = runDesktopComposeUiTest(1500, 900) {
+        // 1. Setup
+        run {
+            share()
+            theirs.git("switch", "--create", "remote-idea")
+            pushTheirs("c.txt")
+            mine.git("fetch")
+            show()
+        }
+
+        // 2. Test
+        run {
+            val label = onAllNodesWithText("remote-idea", useUnmergedTree = true).onLast()
+
+            label.performClick()
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+            assertEquals("Change c.txt", state.view!!.let { it.rows[it.indexOf(state.selected)!!].commit?.subject })
+            assertEquals(null, state.branches.busy)
+            assertEquals("main", mine.git("branch", "--show-current"))
+
+            label.performMouseInput {
+                click()
+                click()
+            }
+            waitForBranch("remote-idea")
+        }
+
+        // 3. Assert
+        run {
+            assertEquals("origin/remote-idea", mine.git("rev-parse", "--abbrev-ref", "@{upstream}"))
+        }
+    }
+
+    /** The list opens over the label as soon as the pointer is there, so it often gets the second click. */
+    @Test
+    fun choosesByDoubleClickingAsTheListOpens() = runDesktopComposeUiTest(1500, 900) {
+        val inList = hasText("idea") and hasAnyAncestor(isPopup())
+
+        // 1. Setup
+        run {
+            share()
+            mine.git("switch", "--create", "work")
+            mine.write("d.txt", "1\n").commit("Work")
+            mine.git("branch", "--delete", "--force", "main")
+            mine.git("update-ref", "--no-deref", "-d", "refs/remotes/origin/main")
+            mine.git("tag", "v1", "idea")
+            show()
+            waitForText("+1")
+        }
+
+        // 2. Test
+        run {
+            mainClock.autoAdvance = false
+            onAllNodesWithText("idea", useUnmergedTree = true).onLast().performMouseInput { click() }
+            mainClock.advanceTimeBy(200)
+            onNode(inList).performMouseInput { click() }
+            mainClock.autoAdvance = true
+            waitForBranch("idea")
+        }
+
+        // 3. Assert
+        run {
+            assertEquals("idea", mine.git("branch", "--show-current"))
+        }
+    }
+
+    @Test
+    fun doubleClickingATagOnlySelectsIt() = runDesktopComposeUiTest(1500, 900) {
+        // 1. Setup
+        run {
+            share()
+            mine.git("tag", "v1")
+            mine.write("d.txt", "1\n").commit("Work")
+            mine.git("tag", "v2")
+            show()
+            onAllNodesWithText("+1", useUnmergedTree = true).onFirst().performMouseInput { enter(center) }
+            waitUntil(timeoutMillis = 8_000) {
+                onAllNodes(hasText("v2") and hasAnyAncestor(isPopup())).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
+        // 2. Test
+        run {
+            onNode(hasText("v2") and hasAnyAncestor(isPopup())).performMouseInput {
+                click()
+                click()
+            }
+            waitForIdle()
+        }
+
+        // 3. Assert
+        run {
+            assertEquals("Work", state.view!!.let { it.rows[it.indexOf(state.selected)!!].commit?.subject })
+            assertEquals(null, state.branches.busy)
+            assertEquals("main", mine.git("branch", "--show-current"))
         }
     }
 }

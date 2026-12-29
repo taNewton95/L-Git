@@ -23,8 +23,8 @@ A desktop Git client built around a commit graph, for Linux, Windows and macOS. 
 - Stashing, and discarding changes to one file or all of them
 - An editor for conflicts, with both sides next to each other and the result underneath. Take whole conflicts or single
   lines from either side, or type in the result
-- Hover over a branch's label or line to pick it out of the graph. Labels slide to their new commit, unless your computer
-  is set to show less movement
+- Hover over a branch's label or line to pick it out of the graph, or double-click its label to switch to it. Labels slide
+  to their new commit, unless your computer is set to show less movement
 - Cloning, and a list of your repositories which picks up new ones in the folders you add. The last five you had open
   are at the top. Right-click one to copy its path
   or show it in your file manager

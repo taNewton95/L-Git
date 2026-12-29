@@ -67,6 +67,16 @@ Build an installer for the computer you're on, into `app/build/compose/binaries`
 ./gradlew :app:packageDistributionForCurrentOS
 ```
 
+## Releasing it
+
+On GitHub, open **Actions**, choose **Release** and press **Run workflow**. It runs the tests, builds the Linux installer,
+commits the new version to `main` with a tag, and publishes a release with the installer attached. Pull afterwards to get
+the new version's commit.
+
+[semantic-release](https://semantic-release.gitbook.io) decides the version from the commits since the last tag: a breaking
+change (`feat!:`) raises the first part, `feat:` the second, and `fix:`, `perf:` or `style:` the third. If there are none of
+those, it stops without releasing anything. It's set up in `.releaserc.yml`.
+
 ## How it's laid out
 
 | Module | What's in it |

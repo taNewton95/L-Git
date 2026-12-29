@@ -1,0 +1,43 @@
+# Started by hand from the Actions tab. The rest is up to semantic-release, which is set up in .releaserc.yml.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: release
+
+jobs:
+  linux:
+    if: github.ref == 'refs/heads/main'
+    # An older Ubuntu than the latest, as the installer won't go on anything older than what it's made on.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Every commit and tag, to find what's changed since the last release.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # The same as in gradle/gradle-daemon-jvm.properties.
+          java-version: 24
+
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # semantic-release can't write its notes with version 10 of conventionalcommits.
+        run: >-
+          npx --yes
+          --package semantic-release@25.0.9
+          --package @semantic-release/exec@7.1.0
+          --package @semantic-release/git@11.0.1
+          --package conventional-changelog-conventionalcommits@9.3.1
+          semantic-release

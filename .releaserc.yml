@@ -1,0 +1,46 @@
+# What semantic-release does when the Release workflow is started. It chooses the version from the commits since the last tag.
+branches: [main]
+plugins:
+  - - "@semantic-release/commit-analyzer"
+    - preset: conventionalcommits
+      # On top of the usual ones, which are a minor version for feat: and a patch for fix:.
+      releaseRules:
+        - breaking: true
+          release: major
+        - type: style
+          release: patch
+  - - "@semantic-release/release-notes-generator"
+    - preset: conventionalcommits
+      presetConfig:
+        types:
+          - { type: feat, section: New }
+          - { type: fix, section: Fixed }
+          - { type: perf, section: Faster }
+          - { type: style, section: Look }
+  # Tests and builds with the new version. If this fails, nothing is pushed or published.
+  - - "@semantic-release/exec"
+    - prepareCmd: >-
+        sed -i 's/^val appVersion = ".*"$/val appVersion = "${nextRelease.version}"/' app/build.gradle.kts &&
+        grep --quiet --line-regexp --fixed-strings 'val appVersion = "${nextRelease.version}"' app/build.gradle.kts &&
+        ./gradlew check :app:packageDistributionForCurrentOS
+  - - "@semantic-release/git"
+    - assets: [app/build.gradle.kts]
+      message: "chore: raise the version to ${nextRelease.version}"
+  - - "@semantic-release/github"
+    - assets:
+        - app/build/compose/binaries/main/deb/*.deb
+      releaseNameTemplate: LéGit <%= nextRelease.version %>
+      releaseBodyTemplate: |
+        <%= nextRelease.notes %>
+
+        ### Installing
+
+        For Ubuntu 24.04 or newer. Download the `.deb` below, then run:
+
+        ```bash
+        sudo apt install ./legit_<%= nextRelease.version %>_amd64.deb
+        ```
+      # Leaves issues and pull requests alone.
+      successCommentCondition: false
+      failCommentCondition: false
+      releasedLabels: false
